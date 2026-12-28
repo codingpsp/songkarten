@@ -51,6 +51,6 @@ Kamerabilder werden nur auf dem Gerät ausgewertet. Die Handys in einem Spiel ve
 - [jsQR](https://github.com/cozmo/jsQR), Apache-Lizenz 2.0
 - [PeerJS](https://github.com/peers/peerjs), MIT-Lizenz
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT-Lizenz
-- Schrift [Barlow](https://github.com/jpt/barlow), SIL Open Font License
+- Schriften [Pirata One](https://fonts.google.com/specimen/Pirata+One) und [Archivo Narrow](https://fonts.google.com/specimen/Archivo+Narrow), SIL Open Font License
 
 Dieses Projekt ist privat und gehört nicht zu Spotify, einem Festival oder einem Spieleverlag.

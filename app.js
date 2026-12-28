@@ -15,7 +15,6 @@ function h(art, eig = {}, ...kinder) {
   e.append(...kinder.filter(k => k != null && k !== false));
   return e;
 }
-const FARBEN = ['#F6C445', '#F08A4B', '#E8637A', '#B07CC6', '#6FA8DC', '#63B995', '#A8C256'];
 const SEITEN = ['start', 'beitritt', 'scan', 'lobby', 'spiel'];
 let K = null; // alle Karten: [Band, Titel, Jahr, Spotify-ID, Festivaljahr, Bühne]
 const ladeKarten = async () => K ??= await (await fetch('daten/karten.json')).json();
@@ -33,7 +32,13 @@ function zeige(name) {
   for (const x of SEITEN) $(x).hidden = x !== name;
   if (document.body.dataset.seite !== name) scrollTo(0, 0);
   document.body.dataset.seite = name;
+  if (name !== 'spiel') stimmung('');
   if (name === 'start') { wach?.release?.().catch(() => {}); wach = null; malStart(); } else if (!wach) haltWach();
+}
+// Beim Aufdecken wird der ganze Bildschirm grün oder rot.
+function stimmung(s) {
+  document.body.classList.toggle('gut', s === 'gut'); document.body.classList.toggle('schlecht', s === 'schlecht');
+  document.querySelector('meta[name=theme-color]').content = s === 'gut' ? '#006450' : s === 'schlecht' ? '#8c1c13' : '#0b0b0a';
 }
 function melde(text, wo = 'meldung') { $(wo).textContent = text || ''; $(wo).hidden = !text; }
 function band(text) { $('band').textContent = text || ''; $('band').hidden = !text; }
@@ -42,11 +47,11 @@ document.addEventListener('visibilitychange', () => {
   else if (document.body.dataset.seite !== 'start') haltWach();
 });
 function malStart() {
-  $('spotifylage').textContent = angemeldet() ? 'Ganze Songs mit Premium' : 'Hörproben, 30 Sekunden';
-  $('spotifyknopf').textContent = angemeldet() ? 'Trennen' : 'Ganze Songs';
+  $('spotifyknopf').textContent = angemeldet() ? 'Spotify verbunden' : 'Ganze Songs hören';
   const alt = lies('letzte');
   const frisch = alt && Date.now() - alt.um < 6 * 3600e3;
   $('weiterspielen').hidden = !frisch;
+  $('eroeffnen').className = frisch ? 'neben' : 'haupt';
   if (frisch) $('weiterspielen').textContent = `Spiel ${alt.code} fortsetzen`;
 }
 
@@ -189,14 +194,15 @@ function malLobby() {
   malQr(adresse() + '#' + s.code);
   $('mitspieler').replaceChildren(...s.spieler.map(x => h('li' + (x.da ? '' : '.fort'), {}, x.name, x.id === s.host && h('small', {}, ' Host'), x.id === ich.id && h('small', {}, ' du'))));
   $('regler').hidden = !host;
+  $('lobby').classList.toggle('gast', !host);
   $('los').hidden = !host;
   $('warten').hidden = host;
   if (!host) return void ($('warten').textContent = `Gleich geht’s los. ${spieler(s.host).name} startet das Spiel.`);
   const alle = [...new Set(K.map(k => k[4]))].sort((a, b) => a - b), an = new Set(r.jahre || alle);
   const setze = l => { r.jahre = l.length === alle.length ? null : l; geaendert(); };
-  const kurz = (t, von, bis) => h('button.jahr.kurz', { onclick: () => setze(alle.filter(j => j >= von && j <= bis)) }, t);
-  $('jahrwahl').replaceChildren(kurz('Alle', 0, 9999), kurz('1997–2009', 0, 2009), kurz('2010–2019', 2010, 2019), kurz('Ab 2022', 2022, 9999),
-    ...alle.map(j => h('button.jahr', { 'aria-pressed': String(an.has(j)), onclick() { const n = new Set(an); n.has(j) ? n.delete(j) : n.add(j); if (n.size) setze([...n].sort((a, b) => a - b)); } }, String(j))));
+  const kurz = (t, von, bis) => { const l = alle.filter(j => j >= von && j <= bis); return h('button', { 'aria-pressed': String(l.length === an.size && l.every(j => an.has(j))), onclick: () => setze(l) }, t); };
+  $('epoche').replaceChildren(kurz('Alle', 0, 9999), kurz('1997–2009', 0, 2009), kurz('2010–2019', 2010, 2019), kurz('Ab 2022', 2022, 9999));
+  $('jahrwahl').replaceChildren(...alle.map(j => h('button', { 'aria-pressed': String(an.has(j)), onclick() { const n = new Set(an); n.has(j) ? n.delete(j) : n.add(j); if (n.size) setze([...n].sort((a, b) => a - b)); } }, String(j))));
   $('anzahl').textContent = `${R.auswahl(r, K).length.toLocaleString('de')} Songs ausgewählt`;
   $('ziel').replaceChildren(...[5, 10, 15].map(z => h('button', { 'aria-pressed': String(r.ziel === z), onclick() { r.ziel = z; geaendert(); } }, String(z))));
   $('chipsan').checked = r.chipsAn;
@@ -212,9 +218,11 @@ async function malQr(t) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
   $('raumqr').innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}"><path d="${d}"/></svg>`;
 }
+// Eine Zeile wie auf der Rückseite eines Tourshirts, beim Aufdecken riesengroß
 function karte(i, gross) {
   const [b, t, j, , f, st] = K[i];
-  return h('div.karte' + (gross ? '.riesig' : ''), { style: `background:${FARBEN[j % 7]}` }, h('b', {}, String(j)), h('span', {}, h('strong', {}, b), h('em', {}, t), h('small', {}, `Festival ${f}, ${st === 'Stage tbd' ? 'Bühne noch offen' : st}`)));
+  if (gross) return h('div.riesig', {}, h('b', {}, String(j)), h('strong', {}, b), h('em', {}, t), h('small', {}, `Festival ${f}, ${st === 'Stage tbd' ? 'Bühne noch offen' : st}`));
+  return h('div.karte', {}, h('b', {}, String(j)), h('span', {}, h('strong', {}, b), h('em', {}, t)));
 }
 function malRunde() {
   if (!s || s.phase === 'lobby' || modus === 'karte') return;
@@ -237,6 +245,8 @@ function malRunde() {
   if (s.phase === 'offen') { const e = s.ergebnis; lage = e.richtig ? (dran ? 'Richtig!' : `${a.name} liegt richtig`) : e.an ? (e.an === ich.id ? 'Geschnappt!' : `${spieler(e.an).name} schnappt sich die Karte`) : 'Leider daneben'; }
   if (s.phase === 'ende') { const w = sieger(); lage = w.length > 1 || w[0].karten.length >= s.ziel ? (w[0].id === ich.id ? 'Gewonnen!' : `${w[0].name} gewinnt!`) : 'Alle Songs gespielt'; }
   if ($('lage').textContent !== lage) $('lage').textContent = lage;
+  $('lage').classList.toggle('lang', lage.length > 13);
+  stimmung(s.phase !== 'offen' ? '' : s.ergebnis.richtig || s.ergebnis.an === ich.id ? 'gut' : 'schlecht');
   $('spiel').classList.toggle('ausgang', s.phase === 'ende');
 
   if (s.phase === 'ende') {
@@ -250,7 +260,7 @@ function malRunde() {
     const wer = spieler(blick || s.dran), eigen = wer.id === ich.id, J = wer.karten, amZug = wer.id === s.dran;
     tisch.push(h('h2', {}, eigen ? 'Dein Zeitstrahl' : `Zeitstrahl von ${wer.name}`));
     const kannZweifeln = s.phase === 'gesetzt' && s.offen.includes(ich.id);
-    const reihe = h('div.zeitreihe');
+    const reihe = h('div.zeitstrahl');
     for (let i = 0; i <= J.length; i++) {
       const v = i ? K[J[i - 1]][2] : null, n = i < J.length ? K[J[i]][2] : null;
       const text = v == null ? `${n} oder früher` : n == null ? `${v} oder später` : v === n ? `${v}` : `${v} bis ${n}`;
@@ -279,12 +289,21 @@ function malRunde() {
       if (dran && s.chipsAn && !s.wusste && ichS.chips < R.MAX_CHIPS) los.push(h('button.neben', { onclick: () => tue({ a: 'wusste' }) }, 'Titel und Band gewusst (+1 Chip)'));
       if (!dran && !host) los.push(h('p.klein', {}, `${a.name} startet den nächsten Song.`));
     }
-    if (host && s.phase !== 'offen') tisch.push(h('div.hosthilfe', {}, h('span', {}, 'Klappt etwas nicht?'), s.phase === 'lauscht' && h('button.klein-knopf', { onclick: () => tue({ a: 'tauschen', gratis: true }) }, 'Song tauschen'), h('button.klein-knopf', { onclick: () => tue({ a: 'ueberspringen' }) }, 'Zug überspringen')));
-    tisch.push(h('button.textknopf', { onclick: frageVerlassen }, 'Spiel verlassen'));
   }
   $('tisch').replaceChildren(...tisch);
   $('aktionen').replaceChildren(...los);
 }
+function oeffne(d) { $(d).showModal(); $(d).querySelector('[tabindex="-1"]')?.focus(); $(d).scrollTop = 0; }
+$('menueknopf').onclick = () => {
+  const zu = () => $('menue').close(), punkt = (text, f) => h('button.neben', { onclick() { zu(); f(); } }, text), host = modus === 'host';
+  $('menueliste').replaceChildren(...[
+    host && s.phase === 'lauscht' && punkt('Song tauschen', () => tue({ a: 'tauschen', gratis: true })),
+    host && ['lauscht', 'gesetzt'].includes(s.phase) && punkt('Zug überspringen', () => tue({ a: 'ueberspringen' })),
+    punkt('So geht’s', () => oeffne('hilfe')), punkt('Spiel verlassen', frageVerlassen), h('button.haupt', { onclick: zu }, 'Weiterspielen'),
+  ].filter(Boolean));
+  $('menue').showModal();
+};
+$('heim').onclick = () => { player.stopp(); modus = null; zeige('start'); };
 function frageVerlassen() {
   if (s && s.phase !== 'ende' && !confirm(modus === 'host' ? 'Spiel für alle beenden?' : 'Spiel verlassen? Mit dem Code kommst du wieder rein.')) return;
   if (modus === 'host') localStorage.removeItem('letzte');
@@ -292,6 +311,17 @@ function frageVerlassen() {
 }
 
 /* ---------- Musik ---------- */
+// Der Dornenkranz um die Taste: 60 unregelmäßige Dornen, die wie eine Uhr erlöschen.
+const dornen = Array.from({ length: 60 }, (_, i) => {
+  const z = n => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const w = (i + .5 + (z(1) - .5) * .5) / 60 * Math.PI * 2 - Math.PI / 2, l = 68 + 30 * z(2) ** 1.8 + (i % 5 ? 0 : 4), b = .036 + .022 * z(3), k = (z(4) - .5) * .09;
+  const p = (r, a) => `${(100 + Math.cos(a) * r).toFixed(1)} ${(100 + Math.sin(a) * r).toFixed(1)}`;
+  const e = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  e.setAttribute('d', `M${p(61, w - b)}L${p(l, w + k)}L${p(61, w + b)}Z`);
+  e.style.setProperty('--t', `${(.16 + z(5) * .3).toFixed(2)}s`);
+  return e;
+});
+$('kranz').append(...dornen);
 let zuletztGesendet = '', tausch = 0;
 player.hoere(p => {
   musik = { zustand: p.zustand, pos: p.pos, dauer: p.dauer, text: p.text };
@@ -309,14 +339,14 @@ player.hoere(p => {
 function malMusik() {
   if (document.body.dataset.seite !== 'spiel') return;
   const m = musik, z = m.zustand, sp = $('spiel'), rund = modus !== 'karte', hier = modus !== 'gast';
-  sp.classList.toggle('runde', rund);
+  sp.classList.toggle('runde', rund); sp.classList.toggle('karte-einzeln', !rund);
   for (const x of ['laedt', 'bereit', 'pause', 'spielt', 'ende', 'fehler']) sp.classList.toggle(x, z === x);
   // Vor dem ersten Ton muss der Tipp durch unsere Taste hindurch auf die von Spotify.
   sp.classList.toggle('durch', hier && z === 'bereit' && player.art === 'probe');
-  document.body.classList.toggle('laeuft', z === 'spielt');
   $('taste').setAttribute('aria-label', z === 'spielt' ? 'Pause' : 'Abspielen');
   $('taste').disabled = modus === 'gast' && (!s || !binDran() || z === 'bereit');
-  $('fortschritt').style.strokeDasharray = `${m.dauer ? Math.min(100, m.pos / m.dauer * 100) : 0} 100`;
+  const weg = m.dauer ? m.pos / m.dauer * 60 : 0;
+  dornen.forEach((e, i) => e.classList.toggle('aus', i < weg - .5));
   const sek = Math.max(0, Math.ceil((m.dauer - m.pos) / 1000)), hostName = s && spieler(s.host)?.name;
   const rest = `Noch ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
   const texte = { laedt: 'Song lädt …', bereit: hier ? 'Tippe auf Play' : `${hostName} startet gleich den Song`, spielt: rest, pause: rund ? `Pausiert. ${rest}` : rest, ende: 'Noch mal hören?', fehler: hier ? m.text : 'Dieser Song ist nicht verfügbar. Gleich kommt ein neuer.', leer: '' };
@@ -364,14 +394,16 @@ $('teilen').onclick = async () => {
   try { if (navigator.share) await navigator.share({ title: 'Songkarten', text: `Rate mit! Dein Spielcode: ${s.code}`, url }); else { await navigator.clipboard.writeText(url); $('teilen').textContent = 'Link kopiert'; setTimeout(() => { $('teilen').textContent = 'Link teilen'; }, 2000); } } catch {}
 };
 $('spotifyknopf').onclick = () => {
-  if (angemeldet()) { abmelden(); return location.reload(); }
+  if (angemeldet()) { if (confirm('Spotify trennen? Dann laufen nur noch Hörproben.')) { abmelden(); location.reload(); } return; }
   $('redirect').textContent = adresse(); $('clientid').value = clientId(); zeigeEinrichten(!clientId());
-  melde('', 'spotifymeldung'); $('spotify').showModal();
+  melde('', 'spotifymeldung'); oeffne('spotify');
 };
 // Mit fest eingebauter Client-ID reicht ein Tipp auf „Verbinden“. Die Einrichtung bleibt für alle erreichbar, die eine eigene nutzen.
 function zeigeEinrichten(ja) { $('einrichten').hidden = $('clientfeld').hidden = !ja; $('freigabe').hidden = ja; }
 $('eigene').onclick = () => { zeigeEinrichten(true); $('clientid').value = ''; };
 $('kopieren').onclick = () => navigator.clipboard.writeText(adresse()).then(() => { $('kopieren').textContent = 'Adresse kopiert'; });
+$('hilfeknopf').onclick = () => oeffne('hilfe');
+$('hilfezu').onclick = () => $('hilfe').close();
 $('schliessen').onclick = () => $('spotify').close();
 $('verbinden').onclick = () => {
   const c = $('clientid').value.trim();
