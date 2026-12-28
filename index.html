@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Songkarten</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Das Musikquiz für alle, die Songs lieben: hören, einordnen, aufdecken. Am Handy oder mit gedruckten Karten.">
+<meta name="theme-color" content="#07110e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- 'unsafe-eval' braucht der Einbett-Player von Spotify. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com https://sdk.scdn.co; frame-src https://open.spotify.com https://sdk.scdn.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'self'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="bilder/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-seite="start">
+<div class="licht" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<p id="band" class="band" role="status" hidden></p>
+
+<main id="start" class="seite">
+  <header class="marke"><img src="bilder/zeichen.svg" alt="" width="40" height="40"><span>Songkarten</span></header>
+  <div class="mitte">
+    <h1>Aus welchem Jahr ist der Song?</h1>
+    <p class="gross">Hör genau hin, ordne den Song ein und deck auf. Bis dahin bleiben Titel und Band geheim.</p>
+  </div>
+  <div class="unten">
+    <p id="meldung" class="meldung" role="alert" hidden></p>
+    <button id="weiterspielen" class="neben" hidden></button>
+    <button id="eroeffnen" class="haupt">Neues Spiel</button>
+    <button id="beitreten" class="neben">Mitspielen</button>
+    <button id="scannen" class="neben">Karte scannen</button>
+    <div class="zeile"><span id="spotifylage"></span><button id="spotifyknopf" class="klein-knopf"></button></div>
+    <button id="installieren" class="neben" hidden>App installieren</button>
+    <p id="ios" class="klein" hidden>Als App speichern: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“.</p>
+    <details>
+      <summary>So funktioniert’s</summary>
+      <p><b>Spielen</b><br>Eine Person startet das Spiel, alle anderen kommen per Code dazu. Wenn du dran bist, hörst du einen Song und ordnest ihn in deinen Zeitstrahl ein. Passt das Jahr, behältst du die Karte. Wer zuerst genug Karten hat, gewinnt.</p>
+      <p><b>Chips</b><br>Liegt jemand falsch? Leg für einen Chip Einspruch ein und wähle eine andere Stelle. Hast du recht, bekommst du die Karte. Einen Chip dazu gibt’s, wenn du bei deinem Song Titel und Band nennst, bevor aufgedeckt wird.</p>
+      <p><b>Musik</b><br>Die Songs laufen auf dem Handy, das das Spiel gestartet hat. Am besten klingt’s über eine Box.</p>
+      <p><b>Gedruckte Karten</b><br>Scanne den QR-Code auf der Karte, und der Song startet. Das klappt mit jedem Code, der zu einem Song auf Spotify führt.</p>
+      <p><b>Datenschutz</b><br>Kamerabilder bleiben auf deinem Handy. Eure Handys sprechen direkt miteinander, den Kontakt vermittelt der Dienst PeerJS. Die Musik kommt von Spotify, dafür gilt deren Datenschutzerklärung.</p>
+    </details>
+  </div>
+</main>
+
+<main id="beitritt" class="seite" hidden>
+  <header class="marke"><button class="zurueck" data-start aria-label="Zurück">‹</button><span id="beitritttitel">Mitspielen</span></header>
+  <form id="formular" class="mitte" autocomplete="off">
+    <label class="feld">Dein Name<input id="name" maxlength="16" required autocapitalize="words" enterkeyhint="go"></label>
+    <label class="feld" id="codefeld">Spielcode<input id="code" class="code" maxlength="4" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label>
+    <p id="formmeldung" class="meldung" role="alert" hidden></p>
+    <button class="haupt" id="formlos">Mitspielen</button>
+    <button class="neben" id="codescan" type="button">QR-Code scannen</button>
+  </form>
+</main>
+
+<main id="scan" class="seite" hidden>
+  <video id="bild" playsinline muted></video>
+  <div class="rahmen" aria-hidden="true"></div>
+  <p id="scanhinweis" class="scanhinweis" role="status">Halte den QR-Code in den Rahmen</p>
+  <div class="unten reihe">
+    <button id="abbrechen" class="neben">Abbrechen</button>
+    <button id="lampe" class="neben" aria-pressed="false" hidden>Licht</button>
+  </div>
+</main>
+
+<main id="lobby" class="seite" hidden>
+  <header class="marke"><button class="zurueck" id="verlassen" aria-label="Spiel verlassen">‹</button><span id="lobbytitel"></span></header>
+  <section class="einladung"><div><p class="klein">Spielcode</p><p id="raumcode" class="raumcode"></p><button id="teilen" class="klein-knopf">Link teilen</button></div><div id="raumqr" class="raumqr" role="img" aria-label="QR-Code zum Mitspielen"></div></section>
+  <h2>Mit dabei</h2>
+  <ul id="mitspieler" class="mitspieler"></ul>
+  <section id="regler" hidden>
+    <h2>Festivaljahre</h2>
+    <div id="jahrwahl" class="jahrwahl"></div>
+    <p id="anzahl" class="klein"></p>
+    <div class="zeile"><span>Karten bis zum Sieg</span><div id="ziel" class="wahl" role="group" aria-label="Karten bis zum Sieg"></div></div>
+    <label class="schalter"><span>Mit Chips spielen</span><input id="chipsan" type="checkbox" role="switch"></label>
+    <p id="lobbyspotify" class="klein"></p>
+  </section>
+  <div class="unten klebt"><button id="los" class="haupt">Spiel starten</button><p id="warten" class="gross" hidden></p></div>
+</main>
+
+<main id="spiel" class="seite" hidden>
+  <nav id="leiste" class="leiste" aria-label="Spielstand"></nav>
+  <p id="lage" class="lage" role="status"></p>
+  <div class="musik">
+    <div class="buehne">
+      <!-- Der Player von Spotify liegt vergrößert hinter unserem Symbol, seine Play-Taste füllt genau den Kreis. -->
+      <div id="fenster" class="fenster"><div id="player"></div></div>
+      <button id="taste" class="taste" aria-label="Abspielen">
+        <svg class="z-play" viewBox="0 0 48 48" aria-hidden="true"><path d="M16 9.5v29a2 2 0 0 0 3 1.7l23.5-14.5a2 2 0 0 0 0-3.4L19 7.800a2 2 0 0 0-3 1.7z"/></svg>
+        <svg class="z-pause" viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="8" width="9.500" height="32" rx="2.500"/><rect x="27.500" y="8" width="9.500" height="32" rx="2.500"/></svg>
+        <span class="z-laden" aria-hidden="true"></span>
+      </button>
+      <svg class="ring" viewBox="0 0 240 240" aria-hidden="true"><g transform="rotate(-90 120 120)"><circle cx="120" cy="120" r="114"/><circle id="fortschritt" cx="120" cy="120" r="114" pathLength="100"/></g></svg>
+    </div>
+    <p id="rest" class="rest"></p>
+  </div>
+  <div id="loesung" class="loesung"></div>
+  <section id="tisch" class="tisch"></section>
+  <div id="aktionen" class="unten klebt"></div>
+</main>
+
+<dialog id="spotify">
+  <h2>Ganze Songs hören</h2>
+  <p>Mit Spotify Premium laufen die Songs in voller Länge. Verbinde dafür das Handy, das die Musik abspielt.</p>
+  <div id="einrichten">
+    <p><b>Einmal einrichten</b><br>Das übernimmt eine Person mit Premium, am besten am Computer.</p>
+    <ol>
+      <li>Öffne <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> und wähle „Create app“.</li>
+      <li>Trag bei „Redirect URIs“ diese Adresse ein: <code id="redirect"></code> <button type="button" class="klein-knopf" id="kopieren">Adresse kopieren</button></li>
+      <li>Wähle „Web API“ und „Web Playback SDK“ aus und speichere.</li>
+      <li>Füge unter „User Management“ alle hinzu, die Spiele starten wollen. Das geht für bis zu 5 weitere Konten.</li>
+      <li>Kopiere die Client-ID und füge sie hier ein.</li>
+    </ol>
+  </div>
+  <label class="feld">Client-ID<input id="clientid" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+  <p id="spotifymeldung" class="meldung" role="alert" hidden></p>
+  <div class="unten"><button id="verbinden" class="haupt">Mit Spotify verbinden</button><button id="schliessen" class="neben">Schließen</button></div>
+</dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>
