@@ -27,7 +27,7 @@ Ohne Anmeldung spielt Spotify Hörproben. Mit Spotify Premium laufen die Songs i
 2. Bei „Redirect URIs“ genau die Adresse dieser Seite eintragen, mit `/` am Ende.
 3. „Web API“ und „Web Playback SDK“ auswählen und speichern.
 4. Unter „User Management“ alle hinzufügen, die Spiele starten wollen.
-5. Die Client-ID in der App unter „Ganze Songs“ einfügen, oder für alle in `config.js`.
+5. Die Client-ID in `config.js` eintragen. Einzelne können in der App unter „Ganze Songs“ auch eine eigene verwenden.
 
 ## Selbst hosten
 

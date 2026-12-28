@@ -4,7 +4,7 @@ const RECHTE = 'streaming user-read-email user-read-private user-modify-playback
 const lies = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 export const adresse = () => location.origin + location.pathname.replace(/index\.html$/, '');
 export const clientId = () => localStorage.getItem('clientId') || SPOTIFY_CLIENT_ID;
-export const setzeClientId = id => { id ? localStorage.setItem('clientId', id) : localStorage.removeItem('clientId'); };
+export const setzeClientId = id => { id && id !== SPOTIFY_CLIENT_ID ? localStorage.setItem('clientId', id) : localStorage.removeItem('clientId'); };
 export const angemeldet = () => !!lies('spotify')?.refresh;
 export function abmelden() { localStorage.removeItem('spotify'); }
 

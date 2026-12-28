@@ -365,9 +365,12 @@ $('teilen').onclick = async () => {
 };
 $('spotifyknopf').onclick = () => {
   if (angemeldet()) { abmelden(); return location.reload(); }
-  $('redirect').textContent = adresse(); $('clientid').value = clientId(); $('einrichten').hidden = !!clientId();
+  $('redirect').textContent = adresse(); $('clientid').value = clientId(); zeigeEinrichten(!clientId());
   melde('', 'spotifymeldung'); $('spotify').showModal();
 };
+// Mit fest eingebauter Client-ID reicht ein Tipp auf „Verbinden“. Die Einrichtung bleibt für alle erreichbar, die eine eigene nutzen.
+function zeigeEinrichten(ja) { $('einrichten').hidden = $('clientfeld').hidden = !ja; $('freigabe').hidden = ja; }
+$('eigene').onclick = () => { zeigeEinrichten(true); $('clientid').value = ''; };
 $('kopieren').onclick = () => navigator.clipboard.writeText(adresse()).then(() => { $('kopieren').textContent = 'Adresse kopiert'; });
 $('schliessen').onclick = () => $('spotify').close();
 $('verbinden').onclick = () => {
